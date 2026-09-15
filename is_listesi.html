@@ -404,7 +404,38 @@
     }
     .sidebar.open { transform: translateX(0); }
     .stats-row { grid-template-columns: repeat(2, 1fr); }
-    .td-not { max-width: 160px; }
+
+    body { font-size: 15px; }
+    .ana-sayfa { padding: 14px; }
+    .ana-sayfa-baslik { font-size: 22px; }
+    .stat-val { font-size: 22px; }
+    .stat-lbl { font-size: 12px; }
+    .table-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+    .table-toolbar > div { flex-wrap: wrap; }
+    .search-box { width: 100% !important; }
+
+    /* ── ANA SAYFA TABLOSU: MOBİLDE KART GÖRÜNÜMÜ ── */
+    #anaTableWrap table { display: block; width: 100%; min-width: 0; }
+    #anaTableWrap thead { display: none; }
+    #anaTableWrap tbody { display: block; }
+    #anaTableWrap tr {
+      display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 10px;
+    }
+    #anaTableWrap td { display: block; padding: 0; border: none; text-align: left !important; }
+    #anaTableWrap .td-ada { font-size: 15px; font-weight: 700; order: 1; white-space: normal; }
+    #anaTableWrap .td-tarih { font-size: 12px; order: 2; }
+    #anaTableWrap .td-not { font-size: 15px; line-height: 1.55; order: 3; max-width: none; }
+    #anaTableWrap .td-durum-cell { order: 4; }
+    #anaTableWrap .td-durum-cell .durum { font-size: 13px; padding: 6px 12px; }
+    #anaTableWrap .td-aksiyon-cell { order: 5; display: flex; justify-content: flex-end; gap: 8px; }
+    #anaTableWrap .td-aksiyon-cell .btn { padding: 8px 12px; font-size: 14px; }
+
+    /* Detay sayfası not kartları */
+    .not-kart { padding: 16px; }
+    .not-icerik { font-size: 15px; }
+    .durum { font-size: 12px; padding: 5px 10px; }
   }
 </style>
 </head>
@@ -548,6 +579,12 @@
       <label class="form-label">Renk</label>
       <div class="renk-row" id="renkRow"></div>
     </div>
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text2);">
+        <input type="checkbox" id="inputDurumGizli" style="width:16px;height:16px;">
+        Bu durumu ana sayfada gösterme (tamamlandı/iptal gibi say)
+      </label>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal('modalYeniDurum')">İptal</button>
       <button class="btn btn-primary" onclick="saveDurum()">Ekle</button>
@@ -686,6 +723,7 @@ document.getElementById('inputDurum').addEventListener('change', function() {
 
 window.openYeniDurumModal = function() {
   document.getElementById('inputDurumAdi').value = '';
+  document.getElementById('inputDurumGizli').checked = false;
   secilenEmoji = '📌';
   secilenRenk = '#2563eb';
   document.getElementById('secilenEmojiBtn').textContent = secilenEmoji;
@@ -710,13 +748,15 @@ window.saveDurum = async function() {
   if (!ad) { toast('Seçenek adı boş olamaz!'); return; }
   const tamAd = secilenEmoji + ' ' + ad;
   if (durumlar.find(d => d.ad === tamAd)) { toast('Bu durum zaten var!'); return; }
-  durumlar.push({ ad: tamAd, renk: secilenRenk, bitti: false });
+  const gizli = document.getElementById('inputDurumGizli').checked;
+  durumlar.push({ ad: tamAd, renk: secilenRenk, bitti: gizli });
   await saveDurumlar();
   buildDurumSelect();
   document.getElementById('inputDurum').value = tamAd;
   closeModal('modalYeniDurum');
   toast('Durum eklendi ✓');
   renderStats();
+  if (!aktifDosya) loadAll();
 };
 
 window.deleteDurum = async function(e, ad) {
@@ -738,8 +778,11 @@ function buildDurumMenu() {
   const menu = document.getElementById('durumMenu');
   menu.innerHTML = durumlar.map(d => `
     <div class="durum-opt" onclick="setDurum('${esc(d.ad)}')">
-      <span>${d.ad}</span>
-      <button class="durum-opt-del" onclick="deleteDurum(event,'${esc(d.ad)}')">✕</button>
+      <span>${d.ad} ${d.bitti?'<span style="font-size:10px;color:var(--text3);">(gizli)</span>':''}</span>
+      <span style="display:flex;gap:2px;">
+        <button class="durum-opt-del" title="${d.bitti?'Ana sayfada göster':'Ana sayfada gizle'}" onclick="toggleDurumGizli(event,'${esc(d.ad)}')" style="color:${d.bitti?'var(--text3)':'var(--accent)'};">${d.bitti?'🙈':'👁️'}</button>
+        <button class="durum-opt-del" onclick="deleteDurum(event,'${esc(d.ad)}')">✕</button>
+      </span>
     </div>
   `).join('')
   + `<div class="durum-menu-divider"></div>
@@ -747,6 +790,18 @@ function buildDurumMenu() {
        ➕ Yeni seçenek ekle
      </div>`;
 }
+
+window.toggleDurumGizli = async function(e, ad) {
+  e.stopPropagation();
+  const d = durumlar.find(x => x.ad === ad);
+  if (!d) return;
+  d.bitti = !d.bitti;
+  await saveDurumlar();
+  buildDurumMenu();
+  renderStats();
+  if (!aktifDosya) loadAll();
+  toast(d.bitti ? 'Ana sayfada gizlendi' : 'Ana sayfada gösteriliyor');
+};
 
 window.openDurumMenu = function(e, dosyaId, notId) {
   e.stopPropagation();
@@ -1047,12 +1102,12 @@ function renderAnaTable() {
             <td class="td-ada" onclick="openDosya('${n.dosyaId}','${esc(n.dosyaAd)}')">${n.dosyaAd}</td>
             <td class="td-tarih">${formatTarih(n.tarih)}</td>
             <td class="td-not">${n.not}</td>
-            <td>
+            <td class="td-durum-cell">
               <button class="durum" style="${durumStyle(n.durum)}" onclick="openDurumMenu(event,'${n.dosyaId}','${n.id}')">
                 ${n.durum || '—'}
               </button>
             </td>
-            <td style="white-space:nowrap;">
+            <td class="td-aksiyon-cell" style="white-space:nowrap;">
               <button class="btn btn-ghost btn-sm" onclick="editNot('${n.dosyaId}','${n.id}','${esc(n.not)}','${esc(n.durum)}')">✏️</button>
               <button class="btn btn-danger btn-sm" onclick="deleteNot('${n.dosyaId}','${n.id}')">🗑</button>
             </td>
