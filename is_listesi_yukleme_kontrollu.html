@@ -78,7 +78,7 @@
 
   /* ── SIDEBAR ── */
   .sidebar {
-    width: 260px; min-width: 260px;
+    position: relative; flex: none; width: var(--panel-width,260px); padding-right: 12px;
     background: var(--surface);
     border-right: 1px solid var(--border);
     display: flex; flex-direction: column;
@@ -116,7 +116,7 @@
 
   .sidebar-item-name {
     font-size: 13px; font-weight: 500;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+    white-space: normal; overflow-wrap: anywhere; min-width: 0; line-height: 1.45; flex: 1;
   }
 
   .badge {
@@ -147,21 +147,25 @@
     font-size: 26px; letter-spacing: 1px; color: var(--text);
   }
 
-  .stats-row {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px; margin-bottom: 24px;
-  }
-  .stat-card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 12px 14px;
-    display: flex; align-items: center; gap: 10px;
-    cursor: pointer; transition: all .15s;
-  }
-  .stat-card:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .stat-card.active { border-color: var(--accent); background: #e9f2ff; }
-  .stat-icon { font-size: 18px; }
-  .stat-val { font-size: 20px; font-weight: 600; line-height: 1; }
-  .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .ana-sayfa-header {margin-bottom:9px}
+  .task-summary {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #fileCount {color:var(--text2);font-size:12px;font-weight:500}
+  .status-bar {display:flex;align-items:flex-start;gap:6px;margin-bottom:13px}
+  .stats-row {display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px 0}
+  .stats-row.expanded {flex-wrap:wrap}
+  .stat-card, #moreStats {display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    flex:none;min-height:35px;padding:5px 8px 5px 10px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface);color:var(--text);font:600 12px/1.3 'DM Sans',sans-serif;cursor:pointer}
+  .stat-card {max-width:100%;overflow-wrap:anywhere;text-align:left}
+  .stat-card:hover,#moreStats:hover {border-color:#7795bd}
+  .stat-card.active {background:#173b66;color:white;border-color:#173b66}
+  .stat-card:focus-visible,#moreStats:focus-visible {outline:2px solid #4285ff;outline-offset:-2px}
+  .stat-dot {width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #ffffff66}
+  .stat-val {font-variant-numeric:tabular-nums;min-width:22px;border-radius:6px;text-align:center;padding:3px 5px;background:#eef3fa;color:#23456b}
+  .active .stat-val {background:#ffffff26;color:white}
+  #moreStats {margin-top:2px;width:35px;padding:0;font-size:16px}
+  #moreStats[hidden]{display:none}
+
 
   /* ── TABLO ── */
   .table-wrap {
@@ -404,17 +408,17 @@
     .mobil-kapat-btn { display: inline-flex !important; }
     .sidebar {
       display: flex; position: fixed; top: 0; left: 0; bottom: 0;
-      width: 280px; z-index: 200; transform: translateX(-100%);
+      width: var(--panel-width,92vw); padding-right: 26px; z-index: 200; transform: translateX(-100%);
       transition: transform .25s ease;
     }
     .sidebar.open { transform: translateX(0); }
-    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .stat-card,#moreStats {min-height:44px;font-size:13px}
+    #moreStats {width:42px;font-size:18px}
 
     body { font-size: 15px; }
     .ana-sayfa { padding: 14px; }
     .ana-sayfa-baslik { font-size: 22px; }
-    .stat-val { font-size: 22px; }
-    .stat-lbl { font-size: 12px; }
+
     .table-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
     .table-toolbar > div { flex-wrap: wrap; }
     .search-box { width: 100% !important; }
@@ -442,6 +446,21 @@
     .not-icerik { font-size: 15px; }
     .durum { font-size: 12px; padding: 5px 10px; }
   }
+  .main {min-width:0}
+  #panelGrip {position:absolute; right:0; top:0; bottom:0; width:12px; cursor:ew-resize;
+    touch-action:none; user-select:none; display:grid; place-items:center; background:var(--surface2)}
+  #panelGrip::after {content:""; width:3px; height:44px; border-inline:2px solid #8295ad; border-radius:2px}
+  #panelGrip:is(:hover,:focus-visible,.moving) {background:#deebff;outline-offset:-2px}
+  #panelGrip:is(:hover,:focus-visible,.moving)::after {border-color:#0052cc}
+  body.resizing {user-select:none;cursor:ew-resize}
+  @media(max-width:768px){
+    #panelGrip {width:26px}
+    .sidebar-item-name {font-size:14px}
+    .sidebar-item {padding:7px 5px}
+    .dosya-menu-btn {min-height:38px}
+    .sidebar-header {padding:10px;gap:5px}
+    .sidebar:not(.open){visibility:hidden}
+  }
 </style>
 </head>
 <body>
@@ -462,6 +481,7 @@
 <div class="app">
   <!-- SIDEBAR -->
   <div class="sidebar" id="sidebarEl">
+    <div id="panelGrip" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="sidebarEl" aria-label="Dosya sütunu genişliği" title="Genişliği ayarlamak için sağa veya sola sürükle"></div>
     <div class="sidebar-header">
       <div class="sidebar-title" style="display:flex;justify-content:space-between;align-items:center;">
         <span>Dosyalar <span id="dosyaSayisi" style="color:var(--text3);font-weight:400;"></span></span>
@@ -486,11 +506,12 @@
     <!-- ANA SAYFA -->
     <div class="ana-sayfa" id="viewAna">
       <div class="ana-sayfa-header">
-        <div class="ana-sayfa-baslik">AKTİF GÖREVLER</div>
+        <div class="task-summary"><div class="ana-sayfa-baslik">AKTİF GÖREVLER</div><span id="fileCount"></span></div>
         <button class="btn btn-ghost btn-sm" onclick="loadAll(true)">↺ Yenile</button>
       </div>
 
-      <div class="stats-row" id="statsRow"></div>
+      <div class="status-bar"><div class="stats-row" id="statsRow" role="group" aria-label="Görev durumuna göre filtrele"></div>
+        <button id="moreStats" hidden aria-expanded="false" aria-controls="statsRow" aria-label="Tüm durumları göster">⌄</button></div>
 
       <div class="table-wrap">
         <div class="table-toolbar">
@@ -631,6 +652,53 @@
 
 <!-- A failed Firebase module import must not leave the initial spinner visible. -->
 <script>
+(() => {
+  const panel = document.getElementById('sidebarEl');
+  const grip = document.getElementById('panelGrip');
+  const mobile = matchMedia('(max-width: 768px)');
+  const key = () => 'isListesi.width.' + (mobile.matches ? 'mobile' : 'desktop');
+  let width, drag;
+  function apply(value, save=false) {
+    const max = mobile.matches ? innerWidth-12 : Math.min(720,innerWidth-480);
+    const min = Math.min(max, mobile.matches ? 245 : 225);
+    width = Math.max(min,Math.min(max,Math.round(value)));
+    panel.style.setProperty('--panel-width',width+'px');
+    grip.setAttribute('aria-valuemin',min);
+    grip.setAttribute('aria-valuemax',max);
+    grip.setAttribute('aria-valuenow',width);
+    if(save) try {localStorage.setItem(key(),String(width))} catch {}
+  }
+  function restore() {
+    let saved;
+    try {saved=Number(localStorage.getItem(key()))} catch {}
+    apply(saved || (mobile.matches ? Math.min(innerWidth*.93,460) : 300));
+  }
+  grip.onpointerdown = e => {
+    if(e.button!==0 || drag) return;
+    grip.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,start:width};
+    document.body.classList.add('resizing');
+    grip.classList.add('moving');
+  };
+  grip.onpointermove = e => {
+    if(drag?.id===e.pointerId) apply(drag.start+e.clientX-drag.x);
+  };
+  grip.onlostpointercapture = e => {
+    if(drag?.id!==e.pointerId) return;
+    drag=null;
+    document.body.classList.remove('resizing');
+    grip.classList.remove('moving');
+    apply(width,true);
+  };
+  grip.onkeydown = e => {
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+    e.preventDefault();
+    apply(({ArrowLeft:width-16,ArrowRight:width+16,Home:0,End:innerWidth})[e.key],true);
+  };
+  window.addEventListener('resize',restore);
+  restore();
+})();
+
 (function () {
   function showModuleError() {
     if (window.isListesiModulHazir) return;
@@ -1160,35 +1228,66 @@ window.loadAll = function(refresh = false) {
   return anaYukleme;
 };
 
-function renderStats() {
-  const sayac = {};
-  durumlar.filter(d => !d.bitti).forEach(d => sayac[d.ad] = 0);
-  allNotes.forEach(n => { if (sayac[n.durum] !== undefined) sayac[n.durum]++; });
-  const aktifDosyaSet = new Set(allNotes.map(n => n.dosyaId));
-
-  let html = durumlar.filter(d => !d.bitti).map(d => {
-    const emoji = d.ad.split(' ')[0];
-    const isim = d.ad.split(' ').slice(1).join(' ');
-    return `
-      <div class="stat-card ${anaFilter===d.ad?'active':''}" onclick="setAnaFilter('${esc(d.ad)}')">
-        <div class="stat-icon">${emoji}</div>
-        <div>
-          <div class="stat-val" style="color:${d.renk}">${sayac[d.ad]||0}</div>
-          <div class="stat-lbl">${isim}</div>
-        </div>
-      </div>`;
-  }).join('');
-
-  html += `
-    <div class="stat-card ${anaFilter==='hepsi'?'active':''}" onclick="setAnaFilter('hepsi')">
-      <div class="stat-icon">📁</div>
-      <div>
-        <div class="stat-val">${aktifDosyaSet.size}</div>
-        <div class="stat-lbl">Aktif Dosya</div>
-      </div>
-    </div>`;
-
-  document.getElementById('statsRow').innerHTML = html;
+const strip = document.getElementById('statsRow');
+const more = document.getElementById('moreStats');
+function fitStats(){
+  if(!strip.clientWidth) return;
+  const expanded=strip.classList.contains('expanded');
+  more.hidden=!expanded && strip.scrollWidth <= strip.parentElement.clientWidth+1;
+  more.textContent=expanded?'⌃':'⌄';
+  more.title=expanded?'Tek satıra indir':'Tüm durumları göster';
+  more.setAttribute('aria-label',more.title);
+  more.setAttribute('aria-expanded',String(expanded));
+}
+function revealStat(){
+  const item=strip.querySelector('.active');
+  if(!item || strip.classList.contains('expanded')) return;
+  const r=item.getBoundingClientRect(), box=strip.getBoundingClientRect();
+  if(r.left<box.left) strip.scrollLeft+=r.left-box.left;
+  else if(r.right>box.right) strip.scrollLeft+=r.right-box.right;
+}
+more.onclick=()=>{strip.classList.toggle('expanded');fitStats();revealStat()};
+if(window.ResizeObserver) new ResizeObserver(fitStats).observe(strip.parentElement);
+else window.addEventListener('resize',fitStats);
+document.fonts?.ready.then(fitStats);
+function renderStats(){
+  const counts=new Map();
+  for(const n of allNotes) counts.set(n.durum,(counts.get(n.durum)||0)+1);
+  document.getElementById('fileCount').textContent=new Set(allNotes.map(n=>n.dosyaId)).size+' aktif dosya';
+  const previous=strip.scrollLeft;
+  strip.replaceChildren();
+  function chip(id,label,count,color){
+    const selected=anaFilter==='coklu'?cokluFiltreSet.has(id):anaFilter===id;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='stat-card'+(selected?' active':'');
+    button.setAttribute('aria-pressed',String(selected));
+    if(color){
+      const dot=document.createElement('span');
+      dot.className='stat-dot';
+      dot.style.backgroundColor=color;
+      button.append(dot);
+    }
+    const name=document.createElement('span'), num=document.createElement('span');
+    name.textContent=label;
+    num.className='stat-val';
+    num.textContent=count;
+    button.append(name,num);
+    button.onclick=()=>{
+      const reset=anaFilter===id;
+      setAnaFilter(reset?'hepsi':id);
+      strip.querySelector('.active')?.focus({preventScroll:true});
+    };
+    strip.append(button);
+  }
+  chip('hepsi','Tümü',allNotes.length);
+  for(const d of durumlar.filter(d=>!d.bitti)){
+    const label=d.ad.replace(/^\p{Extended_Pictographic}\S*\s+/u,'') || d.ad;
+    chip(d.ad,label,counts.get(d.ad)||0,d.renk);
+  }
+  fitStats();
+  strip.scrollLeft=previous;
+  revealStat();
 }
 
 window.setAnaFilter = function(f) {
