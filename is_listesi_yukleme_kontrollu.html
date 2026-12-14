@@ -150,22 +150,27 @@
   .ana-sayfa-header {margin-bottom:9px}
   .task-summary {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   #fileCount {color:var(--text2);font-size:12px;font-weight:500}
-  .status-bar {display:flex;align-items:flex-start;gap:6px;margin-bottom:13px}
-  .stats-row {display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px 0}
-  .stats-row.expanded {flex-wrap:wrap}
-  .stat-card, #moreStats {display:inline-flex;align-items:center;justify-content:center;gap:7px;
-    flex:none;min-height:35px;padding:5px 8px 5px 10px;border-radius:10px;border:1px solid var(--border);
-    background:var(--surface);color:var(--text);font:600 12px/1.3 'DM Sans',sans-serif;cursor:pointer}
-  .stat-card {max-width:100%;overflow-wrap:anywhere;text-align:left}
-  .stat-card:hover,#moreStats:hover {border-color:#7795bd}
-  .stat-card.active {background:#173b66;color:white;border-color:#173b66}
-  .stat-card:focus-visible,#moreStats:focus-visible {outline:2px solid #4285ff;outline-offset:-2px}
-  .stat-dot {width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #ffffff66}
-  .stat-val {font-variant-numeric:tabular-nums;min-width:22px;border-radius:6px;text-align:center;padding:3px 5px;background:#eef3fa;color:#23456b}
-  .active .stat-val {background:#ffffff26;color:white}
-  #moreStats {margin-top:2px;width:35px;padding:0;font-size:16px}
-  #moreStats[hidden]{display:none}
-
+  .status-bar {margin-bottom:14px;container-type:inline-size}
+  .stats-row {display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:6px}
+  .stat-card {appearance:none;display:grid;grid-template-columns:18px minmax(0,1fr) auto;
+    align-items:center;gap:6px;min-width:0;min-height:42px;padding:6px 9px;
+    background:#fff;border:1px solid #dfe5ed;border-radius:12px;color:#243347;
+    font:500 12px/1.23 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    text-align:left;cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation}
+  .stat-card svg {color:var(--tone);width:18px;height:18px}
+  .stat-val {font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+  .stat-card.active {background:#eaf3ff;border-color:#4094ed;color:#064d99}
+  .stat-card:focus-visible {outline:2px solid #0968c6;outline-offset:1px}
+  @media(hover:hover){.stat-card:hover {border-color:#6f9bc8;background:#f3f8ff}}
+  @container(max-width:540px){
+    .stats-row {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .stat-card {grid-template-columns:auto auto;justify-content:center;align-content:center;
+      gap:3px 6px;text-align:center;padding:6px 3px;min-height:54px;font-size:11.5px}
+    .stat-card svg {justify-self:end}
+    .stat-val {justify-self:start}
+    .stat-name {grid-column:1/-1;grid-row:2}
+  }
+  @container(max-width:285px){.stats-row {grid-template-columns:repeat(2,minmax(0,1fr))}}
 
   /* ── TABLO ── */
   .table-wrap {
@@ -412,8 +417,6 @@
       transition: transform .25s ease;
     }
     .sidebar.open { transform: translateX(0); }
-    .stat-card,#moreStats {min-height:44px;font-size:13px}
-    #moreStats {width:42px;font-size:18px}
 
     body { font-size: 15px; }
     .ana-sayfa { padding: 14px; }
@@ -511,7 +514,7 @@
       </div>
 
       <div class="status-bar"><div class="stats-row" id="statsRow" role="group" aria-label="Görev durumuna göre filtrele"></div>
-        <button id="moreStats" hidden aria-expanded="false" aria-controls="statsRow" aria-label="Tüm durumları göster">⌄</button></div>
+</div>
 
       <div class="table-wrap">
         <div class="table-toolbar">
@@ -1229,32 +1232,27 @@ window.loadAll = function(refresh = false) {
 };
 
 const strip = document.getElementById('statsRow');
-const more = document.getElementById('moreStats');
-function fitStats(){
-  if(!strip.clientWidth) return;
-  const expanded=strip.classList.contains('expanded');
-  more.hidden=!expanded && strip.scrollWidth <= strip.parentElement.clientWidth+1;
-  more.textContent=expanded?'⌃':'⌄';
-  more.title=expanded?'Tek satıra indir':'Tüm durumları göster';
-  more.setAttribute('aria-label',more.title);
-  more.setAttribute('aria-expanded',String(expanded));
+function statusSymbol(id,label){
+  const key=label.toLocaleLowerCase('tr-TR');
+  let path='M4 5h9l8 8-8 8-9-9Z M8 9h.1';
+  if(id==='hepsi') path='M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z';
+  else if(/acil|önemli/.test(key)||id.startsWith('🚨')) path='M12 3L2 20h20Z M12 9v5 M12 17h.01';
+  else if(/bekl|süre/.test(key)||id.startsWith('⏳')) path='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2';
+  else if(/devam|işlem/.test(key)) path='M20 8a9 9 0 0 0-16 0 M20 3v5h-5 M4 16a9 9 0 0 0 16 0 M4 21v-5h5';
+  else if(/belediye|kurum/.test(key)||id.startsWith('🏛')) path='M2 8l10-5 10 5H2z M5 11v7m5-7v7m4-7v7m5-7v7 M3 21h18';
+  else if(/^(👷|👤|👨|👩|🧑)/u.test(id)) path='M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0Z';
+  else if(/ödeme|tahsil/.test(key)) path='M3 5h18v14H3z M3 10h18 M6 15h4';
+  else if(/proje|evrak|dosya/.test(key)) path='M5 3h9l5 5v13H5Z M14 3v6h5 M9 13h6 M9 17h4';
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path');
+  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'})) svg.setAttribute(k,v);
+  line.setAttribute('d',path);
+  svg.append(line);
+  return svg;
 }
-function revealStat(){
-  const item=strip.querySelector('.active');
-  if(!item || strip.classList.contains('expanded')) return;
-  const r=item.getBoundingClientRect(), box=strip.getBoundingClientRect();
-  if(r.left<box.left) strip.scrollLeft+=r.left-box.left;
-  else if(r.right>box.right) strip.scrollLeft+=r.right-box.right;
-}
-more.onclick=()=>{strip.classList.toggle('expanded');fitStats();revealStat()};
-if(window.ResizeObserver) new ResizeObserver(fitStats).observe(strip.parentElement);
-else window.addEventListener('resize',fitStats);
-document.fonts?.ready.then(fitStats);
 function renderStats(){
   const counts=new Map();
   for(const n of allNotes) counts.set(n.durum,(counts.get(n.durum)||0)+1);
   document.getElementById('fileCount').textContent=new Set(allNotes.map(n=>n.dosyaId)).size+' aktif dosya';
-  const previous=strip.scrollLeft;
   strip.replaceChildren();
   function chip(id,label,count,color){
     const selected=anaFilter==='coklu'?cokluFiltreSet.has(id):anaFilter===id;
@@ -1262,13 +1260,10 @@ function renderStats(){
     button.type='button';
     button.className='stat-card'+(selected?' active':'');
     button.setAttribute('aria-pressed',String(selected));
-    if(color){
-      const dot=document.createElement('span');
-      dot.className='stat-dot';
-      dot.style.backgroundColor=color;
-      button.append(dot);
-    }
+    button.style.setProperty('--tone',color||'#0874df');
+    button.append(statusSymbol(id,label));
     const name=document.createElement('span'), num=document.createElement('span');
+    name.className='stat-name';
     name.textContent=label;
     num.className='stat-val';
     num.textContent=count;
@@ -1285,9 +1280,7 @@ function renderStats(){
     const label=d.ad.replace(/^\p{Extended_Pictographic}\S*\s+/u,'') || d.ad;
     chip(d.ad,label,counts.get(d.ad)||0,d.renk);
   }
-  fitStats();
-  strip.scrollLeft=previous;
-  revealStat();
+
 }
 
 window.setAnaFilter = function(f) {
